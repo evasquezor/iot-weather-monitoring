@@ -9,28 +9,51 @@ token = os.getenv("INFLUXDB_TOCKEN")
 org = "urban-air-lab"
 url = "https://influx.urbanairlab.hn"
 
-query = '''from(bucket: "lubw-hour")
-  |> range(start: -24h)
+query_template = '''from(bucket: "lubw-hour")
+  |> range(start: {time_range})
   |> filter(fn: (r) => r._measurement == "lubw_hour_data")
-  |> filter(fn: (r) => r._field == "TEMP")'''
+  |> filter(fn: (r) => r._field == "TEMP")
+  |> pivot(rowKey: ["_time"], columnKey: ["_field"], valueColumn: "_value")
+  |> keep(columns: ["_time", "TEMP"])'''
+
 
 with influxdb_client.InfluxDBClient(url=url, token=token, org=org) as client:
     query_api = client.query_api()
-    data_frame = query_api.query_data_frame(query, org=org)
+    for time_range in ("-24h", "-30d"):
+        query = query_template.format(time_range=time_range)
+        data_frame = query_api.query_data_frame(query, org=org)
 
-    if isinstance(data_frame, list):
-        data_frame = pd.concat(
-            [frame for frame in data_frame if not frame.empty],
-            ignore_index=True,
-        ) if any(not frame.empty for frame in data_frame) else pd.DataFrame()
+        if isinstance(data_frame, list):
+            non_empty_frames = [frame for frame in data_frame if not frame.empty]
+            data_frame = (
+                pd.concat(non_empty_frames, ignore_index=True)
+                if non_empty_frames
+                else pd.DataFrame()
+            )
 
-    if not data_frame.empty:
-        data_frame = data_frame.rename(
-            columns={"_time": "time", "_value": "value"}
-        )
-        data_frame["value"] = pd.to_numeric(
-            data_frame["value"], errors="coerce"
-        )
-        data_frame = data_frame.sort_values("time").reset_index(drop=True)
+        if not data_frame.empty:
+            if time_range == "-30d":
+                latest_time = pd.to_datetime(data_frame["_time"], utc=True).max()
+                age_days = (
+                    pd.Timestamp.now(tz="UTC") - latest_time
+                ).total_seconds() / 86400
+                print(
+                    "WARNUNG: Keine TEMP-Daten der letzten 24 Stunden. "
+                    f"Zeige {len(data_frame)} Werte aus den letzten 30 Tagen. "
+                    f"Neuester Messpunkt: {latest_time.isoformat()} "
+                    f"({age_days:.1f} Tage alt)."
+                )
+            break
 
-    print(data_frame),
+    if data_frame.empty:
+        raise RuntimeError("Keine TEMP-Daten im Bucket 'lubw-hour' der letzten 30 Tage.")
+
+    data_frame = data_frame[["_time", "TEMP"]].rename(
+        columns={"_time": "time", "TEMP": "temperature"}
+    )
+    data_frame["temperature"] = pd.to_numeric(
+        data_frame["temperature"], errors="coerce"
+    )
+    data_frame = data_frame.sort_values("time").reset_index(drop=True)
+
+    print(data_frame)

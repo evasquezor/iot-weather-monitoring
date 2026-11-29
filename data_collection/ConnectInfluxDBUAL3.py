@@ -50,6 +50,7 @@ with influxdb_client.InfluxDBClient(url=url, token=token, org=org) as client:
             data_frame["time"] = pd.to_datetime(
                 data_frame["time"], errors="coerce", utc=True
             )
+            data_frame = data_frame[["time", "temperature"]]
             data_frame = data_frame.sort_values("time").reset_index(drop=True)
 
     print(data_frame)
