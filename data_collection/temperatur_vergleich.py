@@ -42,9 +42,7 @@ LUBW_ZEITSTEMPEL_AM_STUNDENENDE = True
 # Zeitzone für die Anzeige von Datum/Uhrzeit (gespeichert wird intern in UTC)
 LOKALE_ZEITZONE = "Europe/Berlin"
 
-# ---------------------------------------------------------------------------
-# Abfragen
-# ---------------------------------------------------------------------------
+
 QUERY_LUBW = f'''
 from(bucket: "lubw-hour")
   |> range(start: {ZEITRAUM})
