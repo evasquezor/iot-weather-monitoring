@@ -9,6 +9,9 @@ token = os.getenv("INFLUXDB_TOCKEN")
 org = "urban-air-lab"
 url = "https://influx.urbanairlab.hn"
 
+FALLBACK_DAYS = 365
+FALLBACK_RANGE = f"-{FALLBACK_DAYS}d"
+
 query_template = '''from(bucket: "lubw-hour")
   |> range(start: {time_range})
   |> filter(fn: (r) => r._measurement == "lubw_hour_data")
@@ -19,7 +22,7 @@ query_template = '''from(bucket: "lubw-hour")
 
 with influxdb_client.InfluxDBClient(url=url, token=token, org=org) as client:
     query_api = client.query_api()
-    for time_range in ("-24h", "-30d"):
+    for time_range in ("-24h", FALLBACK_RANGE):
         query = query_template.format(time_range=time_range)
         data_frame = query_api.query_data_frame(query, org=org)
 
@@ -32,21 +35,25 @@ with influxdb_client.InfluxDBClient(url=url, token=token, org=org) as client:
             )
 
         if not data_frame.empty:
-            if time_range == "-30d":
+            if time_range == FALLBACK_RANGE:
                 latest_time = pd.to_datetime(data_frame["_time"], utc=True).max()
                 age_days = (
                     pd.Timestamp.now(tz="UTC") - latest_time
                 ).total_seconds() / 86400
                 print(
                     "WARNUNG: Keine TEMP-Daten der letzten 24 Stunden. "
-                    f"Zeige {len(data_frame)} Werte aus den letzten 30 Tagen. "
+                    f"Zeige {len(data_frame)} Werte aus den letzten "
+                    f"{FALLBACK_DAYS} Tagen. "
                     f"Neuester Messpunkt: {latest_time.isoformat()} "
                     f"({age_days:.1f} Tage alt)."
                 )
             break
 
     if data_frame.empty:
-        raise RuntimeError("Keine TEMP-Daten im Bucket 'lubw-hour' der letzten 30 Tage.")
+        raise RuntimeError(
+            "Keine TEMP-Daten im Bucket 'lubw-hour' der letzten "
+            f"{FALLBACK_DAYS} Tage."
+        )
 
     data_frame = data_frame[["_time", "TEMP"]].rename(
         columns={"_time": "time", "TEMP": "temperature"}
