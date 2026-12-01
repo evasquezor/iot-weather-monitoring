@@ -16,6 +16,8 @@ jobs:
       INFLUXDB_TOKEN: ${{ secrets.INFLUXDB_TOKEN }}
       MESSTATION_INFLUXDB_TOKEN: ${{ secrets.MESSTATION_INFLUXDB_TOKEN }}
       INFLUXDB_WRITE_TOKEN: ${{ secrets.INFLUXDB_WRITE_TOKEN }}
+      INFLUXDB_WRITE_URL: https://eu-central-1-1.aws.cloud2.influxdata.com
+      INFLUXDB_WRITE_ORG: Dev Team
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
