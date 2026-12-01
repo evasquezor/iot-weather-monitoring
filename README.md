@@ -9,6 +9,8 @@ werden. Jeder Lauf fragt die letzten 10 Tage erneut ab und schreibt die stündli
 Werte in den Bucket `iot-weather-monitoring` der Dev-Team-InfluxDB, aus der auch
 die Messstationswerte gelesen werden. Wiederholte Schreibvorgänge für denselben
 Zeitpunkt aktualisieren denselben InfluxDB-Punkt.
+Die Feldnamen gruppieren die Werte mit den Präfixen `temp_` und `no2_`, zum
+Beispiel `temp_messtation`, `temp_open_meteo`, `temp_ual3` und `no2_lubw`.
 
 Vor dem ersten Lauf:
 
