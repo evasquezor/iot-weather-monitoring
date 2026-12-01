@@ -11,7 +11,7 @@ import wetter_no2_vergleich as vergleich
 
 SYNC_DAYS = 10
 TARGET_BUCKET = "iot-weather-monitoring"
-TARGET_MEASUREMENT = "hourly_comparison"
+TARGET_MEASUREMENT = "hourly_comparison_v2"
 FIELD_MAPPING = {
     "messtation_temp": "temp_messtation",
     "open_meteo_temp": "temp_open_meteo",
