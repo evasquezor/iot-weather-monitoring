@@ -119,6 +119,16 @@ def points_from_frame(frame: pd.DataFrame) -> list[Point]:
     return points
 
 
+def write_target_settings() -> tuple[str, str]:
+    target_url = (
+        os.getenv("INFLUXDB_WRITE_URL") or vergleich.MESSTATION_INFLUXDB_URL
+    )
+    target_org = (
+        os.getenv("INFLUXDB_WRITE_ORG") or vergleich.MESSTATION_INFLUXDB_ORG
+    )
+    return target_url, target_org
+
+
 def main() -> None:
     write_token = os.getenv("INFLUXDB_WRITE_TOKEN")
     if not write_token:
@@ -133,8 +143,7 @@ def main() -> None:
             f"Keine numerischen Messwerte für die letzten {SYNC_DAYS} Tage gefunden."
         )
 
-    target_url = os.getenv("INFLUXDB_WRITE_URL", vergleich.URL)
-    target_org = os.getenv("INFLUXDB_WRITE_ORG", vergleich.ORG)
+    target_url, target_org = write_target_settings()
     with influxdb_client.InfluxDBClient(
         url=target_url, token=write_token, org=target_org
     ) as client:

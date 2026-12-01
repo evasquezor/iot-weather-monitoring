@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 import pandas as pd
 import wetter_no2_vergleich as vergleich
@@ -7,10 +8,21 @@ from sync_weather_no2_to_influx import (
     fields_for_row,
     points_from_frame,
     query_for_lookback,
+    write_target_settings,
 )
 
 
 class SyncWeatherNo2Tests(unittest.TestCase):
+    def test_write_target_defaults_to_messtation_instance(self):
+        with patch.dict("os.environ", {}, clear=True):
+            self.assertEqual(
+                write_target_settings(),
+                (
+                    vergleich.MESSTATION_INFLUXDB_URL,
+                    vergleich.MESSTATION_INFLUXDB_ORG,
+                ),
+            )
+
     def test_source_query_uses_ten_day_lookback(self):
         query = f"from(bucket: \"source\") |> range(start: {vergleich.ZEITRAUM})"
 
