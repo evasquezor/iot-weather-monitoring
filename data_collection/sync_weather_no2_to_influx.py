@@ -13,12 +13,12 @@ SYNC_DAYS = 10
 TARGET_BUCKET = "iot-weather-monitoring"
 TARGET_MEASUREMENT = "hourly_comparison"
 FIELD_MAPPING = {
-    "ual3_temp": "ual3_temperature_c",
-    "messtation_temp": "messtation_temperature_c",
-    "open_meteo_temp": "open_meteo_temperature_c",
-    "ual3_no2_a": "ual3_no2_a_adc",
-    "ual3_no2_w": "ual3_no2_w_adc",
-    "lubw_no2": "lubw_no2",
+    "messtation_temp": "temp_messtation",
+    "open_meteo_temp": "temp_open_meteo",
+    "ual3_temp": "temp_ual3",
+    "lubw_no2": "no2_lubw",
+    "ual3_no2_a": "no2_ual3_a_adc",
+    "ual3_no2_w": "no2_ual3_w_adc",
 }
 
 

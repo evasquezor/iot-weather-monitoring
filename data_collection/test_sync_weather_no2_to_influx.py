@@ -46,8 +46,8 @@ class SyncWeatherNo2Tests(unittest.TestCase):
         self.assertEqual(
             fields_for_row(row),
             {
-                "ual3_temperature_c": 19.5,
-                "ual3_no2_w_adc": 123.0,
+                "temp_ual3": 19.5,
+                "no2_ual3_w_adc": 123.0,
             },
         )
 
@@ -68,7 +68,7 @@ class SyncWeatherNo2Tests(unittest.TestCase):
         points = points_from_frame(frame)
 
         self.assertEqual(len(points), 1)
-        self.assertIn("ual3_temperature_c=20 ", points[0].to_line_protocol())
+        self.assertIn("temp_ual3=20 ", points[0].to_line_protocol())
 
 
 if __name__ == "__main__":
