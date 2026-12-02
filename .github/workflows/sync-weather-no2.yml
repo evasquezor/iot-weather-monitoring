@@ -2,7 +2,7 @@ name: Sync weather and NO2 data
 
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "15 * * * *"
   workflow_dispatch:
 
 permissions:
