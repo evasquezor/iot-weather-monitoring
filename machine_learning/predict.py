@@ -201,9 +201,6 @@ def main():
     weather_data = weather_data.drop(columns=drop_columns, errors="ignore")
     esp32_data = esp32_data.drop(columns=drop_columns, errors="ignore")
 
-    print(weather_data.head(40))
-    print(esp32_data.head(90))
-
     # Save the corrected data to InfluxDB
     save_corrected_data_to_influxdb(weather_data, None)
     save_corrected_data_to_influxdb(None, esp32_data)
