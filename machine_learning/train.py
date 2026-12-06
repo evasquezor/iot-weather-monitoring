@@ -11,8 +11,6 @@ from sklearn.pipeline import make_pipeline
 
 load_dotenv()
 
-# TODO: Integrate the 2 other KNN and linear regression
-
 
 def fetch_weather_data():
     """
