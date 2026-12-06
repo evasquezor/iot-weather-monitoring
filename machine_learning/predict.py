@@ -27,9 +27,13 @@ with InfluxDBClient(
 
 # Metrics are saved periodically, so a trend or for analysis etc. idk
 def print_save_model_metrics(Y_test, y_pred, type_used, ml_algorithm):
-    print(f"{type_used} - Mean Squared Error: {mean_squared_error(Y_test, y_pred)}")
-    print(f"{type_used} - Mean Absolute Error: {mean_absolute_error(Y_test, y_pred)}")
-    print(f"{type_used} - R-squared: {r2_score(Y_test, y_pred)}")
+    print(
+        f"{type_used} - Mean Squared Error: {mean_squared_error(Y_test, y_pred).round(2)}"
+    )
+    print(
+        f"{type_used} - Mean Absolute Error: {mean_absolute_error(Y_test, y_pred).round(2)}"
+    )
+    print(f"{type_used} - R-squared: {r2_score(Y_test, y_pred).round(2)}")
 
     # Time point with tag as descr, fields as metrics
     point = (
@@ -52,9 +56,7 @@ def save_corrected_data_to_influxdb(weather_data=None, esp32_data=None):
             bucket=bucket,
             record=weather_data,
             data_frame_measurement_name="weather_predictions",
-            data_frame_tag_columns=[
-                "rfr, knn, lr",
-            ],
+            data_frame_tag_columns=["location"],
             data_frame_timestamp_column="_time",
         )
 
@@ -63,9 +65,7 @@ def save_corrected_data_to_influxdb(weather_data=None, esp32_data=None):
             bucket=bucket,
             record=esp32_data,
             data_frame_measurement_name="esp32_predictions",
-            data_frame_tag_columns=[
-                "rfr, knn, lr",
-            ],
+            data_frame_tag_columns=["station_id"],
             data_frame_timestamp_column="_time",
         )
 
@@ -121,81 +121,75 @@ def main():
     # Correct the temp_ual3 from weather and temperature_c from esp32
     weather_data["corrected_rfr_temp_ual3"] = (
         weather_data["temp_ual3"] + predicted_rfr_delta_weather
-    )
+    ).round(1)
 
     esp32_data["corrected_rfr_temp_esp32"] = (
         esp32_data["temperature_c"] + predicted_rfr_delta_esp32
-    )
+    ).round(1)
 
     weather_data["corrected_knn_temp_ual3"] = (
         weather_data["temp_ual3"] + predicted_knn_delta_weather
-    )
+    ).round(1)
 
     esp32_data["corrected_knn_temp_esp32"] = (
         esp32_data["temperature_c"] + predicted_knn_delta_esp32
-    )
+    ).round(1)
 
     weather_data["corrected_lr_temp_ual3"] = (
         weather_data["temp_ual3"] + predicted_lr_delta_weather
-    )
+    ).round(1)
 
     esp32_data["corrected_lr_temp_esp32"] = (
         esp32_data["temperature_c"] + predicted_lr_delta_esp32
-    )
+    ).round(1)
 
     # Map the meteo reference temperature to the esp32 data for comparison (9:37 -> 10:00, 10:37 -> 11:00, etc.)
     esp32_time = pd.to_datetime(esp32_data["_time"], utc=True)
+    esp32_hour = esp32_time.dt.floor("min").dt.ceil("h")
+    esp32_data["meteo_reference"] = esp32_hour.map(meteo_by_hour)
 
-    esp32_data["meteo_reference"] = (
-        meteo_by_hour.dropna()
-        .sort_index()
-        .reindex(esp32_time, method="nearest", tolerance=pd.Timedelta(hours=1))
-        .to_numpy()
+    print_save_model_metrics(
+        Y_test_weather,
+        rfr_weather_model.predict(X_test_weather),
+        "weather",
+        "RandomForestRegressor",
+    )
+    print_save_model_metrics(
+        Y_test_esp32,
+        rfr_esp32_model.predict(X_test_esp32),
+        "esp32",
+        "RandomForestRegressor",
     )
 
-    # print_save_model_metrics(
-    #     Y_test_weather,
-    #     rfr_weather_model.predict(X_test_weather),
-    #     "weather",
-    #     "RandomForestRegressor",
-    # )
-    # print_save_model_metrics(
-    #     Y_test_esp32,
-    #     rfr_esp32_model.predict(X_test_esp32),
-    #     "esp32",
-    #     "RandomForestRegressor",
-    # )
+    print_save_model_metrics(
+        Y_test_weather,
+        knn_weather_model.predict(X_test_weather),
+        "weather",
+        "KNN",
+    )
+    print_save_model_metrics(
+        Y_test_esp32,
+        knn_esp32_model.predict(X_test_esp32),
+        "esp32",
+        "KNN",
+    )
 
-    # print_save_model_metrics(
-    #     Y_test_weather,
-    #     knn_weather_model.predict(X_test_weather),
-    #     "weather",
-    #     "KNN",
-    # )
-    # print_save_model_metrics(
-    #     Y_test_esp32,
-    #     knn_esp32_model.predict(X_test_esp32),
-    #     "esp32",
-    #     "KNN",
-    # )
-
-    # print_save_model_metrics(
-    #     Y_test_weather,
-    #     lr_weather_model.predict(X_test_weather),
-    #     "weather",
-    #     "LinearRegression",
-    # )
-    # print_save_model_metrics(
-    #     Y_test_esp32,
-    #     lr_esp32_model.predict(X_test_esp32),
-    #     "esp32",
-    #     "LinearRegression",
-    # )
+    print_save_model_metrics(
+        Y_test_weather,
+        lr_weather_model.predict(X_test_weather),
+        "weather",
+        "LinearRegression",
+    )
+    print_save_model_metrics(
+        Y_test_esp32,
+        lr_esp32_model.predict(X_test_esp32),
+        "esp32",
+        "LinearRegression",
+    )
 
     drop_columns = [
         "result",
         "table",
-        "_time",
         "_start",
         "_stop",
         "_measurement",
@@ -208,12 +202,11 @@ def main():
     esp32_data = esp32_data.drop(columns=drop_columns, errors="ignore")
 
     print(weather_data.head(40))
-    print(esp32_data.head(20))
+    print(esp32_data.head(90))
 
-    # TODO: Save once df looks good
     # Save the corrected data to InfluxDB
-    # save_corrected_data_to_influxdb(weather_data, None)
-    # save_corrected_data_to_influxdb(None, esp32_data)
+    save_corrected_data_to_influxdb(weather_data, None)
+    save_corrected_data_to_influxdb(None, esp32_data)
 
 
 if __name__ == "__main__":
