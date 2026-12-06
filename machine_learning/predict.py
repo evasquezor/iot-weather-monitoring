@@ -50,6 +50,9 @@ def print_save_model_metrics(Y_test, y_pred, type_used, ml_algorithm):
 
 # Save the corrected data to InfluxDB
 def save_corrected_data_to_influxdb(weather_data=None, esp32_data=None):
+    if weather_data is None and esp32_data is None:
+        print("No data to save to InfluxDB.")
+        return
     if weather_data is not None:
         # df measurement name is name of measurent/table, df tag for metadata for identification
         write_api.write(
@@ -68,9 +71,6 @@ def save_corrected_data_to_influxdb(weather_data=None, esp32_data=None):
             data_frame_tag_columns=["station_id"],
             data_frame_timestamp_column="_time",
         )
-
-    else:
-        print("No data to save to InfluxDB.")
 
 
 def main():
